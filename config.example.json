@@ -1,0 +1,26 @@
+{
+  "shortcuts": {
+    "6": {
+      "name": "Brawl Stars",
+      "package": "com.supercell.brawlstars"
+    },
+    "7": {
+      "name": "Roosterinfo",
+      "package": "com.roosterinfo.app"
+    },
+    "8": {
+      "name": "WhatsApp",
+      "package": "com.whatsapp"
+    },
+    "9": {
+      "name": "Phone Dialer",
+      "package": "dialer"
+    }
+  },
+  "ui": {
+    "backgroundColor": "#000000",
+    "foregroundColor": "#FFFFFF",
+    "fontFamily": "monospace",
+    "fontSize": 12
+  }
+}
