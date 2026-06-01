@@ -1,6 +1,7 @@
 import React, {useEffect, useState} from 'react';
 import {View, Text, StyleSheet} from 'react-native';
 import DeviceInfo from 'react-native-device-info';
+import WifiManager from 'react-native-wifi-reborn';
 import {NativeModules} from 'react-native';
 
 const {CpuRamModule} = NativeModules;
@@ -15,8 +16,11 @@ export default function InfoBanner(){
   const [time, setTime] = useState(new Date());
 
   useEffect(()=>{
-    const iv = setInterval(async ()=>{
+    let mounted = true;
+
+    async function updateInfo(){
       try{
+        if(!mounted) return;
         if(CpuRamModule && CpuRamModule.getCpuUsage){
           const usage = await CpuRamModule.getCpuUsage();
           setCpu(Math.round(usage).toString());
@@ -26,23 +30,37 @@ export default function InfoBanner(){
           setMem(m);
         }
         const batt = await DeviceInfo.getBatteryLevel();
-        setBattery(Math.round(batt * 100));
-        const ss = await DeviceInfo.getCarrier(); // placeholder for SSID - native wifi module recommended
-        setSsid(ss || '');
+        if(mounted) setBattery(Math.round(batt * 100));
+
+        try{
+          const ss = await WifiManager.getCurrentWifiSSID();
+          if(mounted) setSsid(ss || '');
+        }catch(e){
+          if(mounted) setSsid('');
+        }
+
         const ipAddr = await DeviceInfo.getIpAddress();
-        setIp(ipAddr || '');
-        // uptime
-        const up = Math.floor((Date.now()/1000 - DeviceInfo.getBootTimeSync())/60);
-        const days = Math.floor(up/1440);
-        const hours = Math.floor((up%1440)/60);
-        const mins = up%60;
-        setUptime(`${days}d ${hours}h ${mins}m`);
-        setTime(new Date());
+        if(mounted) setIp(ipAddr || '');
+
+        const bootTime = await DeviceInfo.getBootTime();
+        const secondsUp = Math.max(0, Math.floor(Date.now() / 1000 - bootTime));
+        const days = Math.floor(secondsUp / 86400);
+        const hours = Math.floor((secondsUp % 86400) / 3600);
+        const mins = Math.floor((secondsUp % 3600) / 60);
+        if(mounted) setUptime(`${days}d ${hours}h ${mins}m`);
+
+        if(mounted) setTime(new Date());
       }catch(e){
-        // ignore
+        // ignore runtime load errors
       }
-    },1000);
-    return ()=>clearInterval(iv);
+    }
+
+    updateInfo();
+    const iv = setInterval(updateInfo, 1000);
+    return ()=>{
+      mounted = false;
+      clearInterval(iv);
+    };
   },[]);
 
   return (
